@@ -1,0 +1,40 @@
+{
+  "name": "omicsone-kb-qa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "check": "tsc --noEmit",
+    "db:init": "tsx src/scripts/db-init.ts",
+    "ingest": "tsx src/scripts/ingest-omicsone.ts",
+    "claude:smoke": "tsx src/scripts/claude-smoke.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "^0.84.1",
+    "@earendil-works/pi-ai": "^0.84.1",
+    "@xenova/transformers": "latest",
+    "cheerio": "latest",
+    "dotenv": "latest",
+    "mammoth": "latest",
+    "next": "latest",
+    "pg": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "latest",
+    "@types/node": "latest",
+    "@types/pg": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "eslint": "9.39.1",
+    "eslint-config-next": "latest",
+    "tsx": "latest",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e \"fetch\\('http://localhost:3002/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify\\({message:'你好'}\\)}\\).then\\(async r=>{console.log\\(r.status,r.headers.get\\('content-type'\\)\\); console.log\\(await r.text\\(\\)\\)}\\).catch\\(e=>{console.error\\(e\\);process.exitCode=1}\\)\")",
+      "Bash(node -e \"fetch\\('http://localhost:3000/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify\\({message:'你好'}\\)}\\).then\\(async r=>{console.log\\(r.status,r.headers.get\\('content-type'\\)\\); console.log\\(\\(await r.text\\(\\)\\).slice\\(0,300\\)\\)}\\).catch\\(e=>{console.error\\(e\\);process.exitCode=1}\\)\")",
+      "WebSearch",
+      "Bash(pnpm add:*)",
+      "Bash(node -e \"const fs=require\\('fs'\\); for \\(const p of ['node_modules/@ant-design/x/package.json','node_modules/antd/package.json','node_modules/@ant-design/icons/package.json']\\) console.log\\(p, JSON.parse\\(fs.readFileSync\\(p,'utf8'\\)\\).version\\)\")",
+      "Bash(node -e \"const fs=require\\('fs'\\); const p='node_modules/@ant-design/x/es/components'; console.log\\(fs.readdirSync\\(p\\).filter\\(x=>['bubble','sender','think','sources','prompts','welcome'].includes\\(x\\)\\).join\\('\\\\n'\\)\\)\")",
+      "Bash(node -e \"const fs=require\\('fs'\\); const p='node_modules/@ant-design/x'; console.log\\(fs.readdirSync\\(p\\)\\);\")",
+      "Bash(node -e \"const fs=require\\('fs'\\); const p='node_modules/@ant-design/x/es'; console.log\\(fs.readdirSync\\(p\\).filter\\(x=>x.includes\\('bubble'\\)||x.includes\\('sender'\\)||x.includes\\('think'\\)||x.includes\\('source'\\)||x.includes\\('prompt'\\)||x.includes\\('welcome'\\)\\).join\\('\\\\n'\\)\\)\")",
+      "Bash(node -e \"const fs=require\\('fs'\\); for \\(const f of ['bubble/index.d.ts','sender/index.d.ts','think/index.d.ts','sources/index.d.ts','prompts/index.d.ts','welcome/index.d.ts']\\) { const p='node_modules/@ant-design/x/es/'+f; console.log\\('\\\\n--- '+f+' ---'\\); console.log\\(fs.readFileSync\\(p,'utf8'\\).slice\\(0,12000\\)\\); }\")",
+      "Bash(node -e \"const fs=require\\('fs'\\); for \\(const f of ['bubble/interface.d.ts','sender/interface.d.ts','think/Think.d.ts','sources/Sources.d.ts']\\) { const p='node_modules/@ant-design/x/es/'+f; console.log\\('\\\\n--- '+f+' ---'\\); console.log\\(fs.readFileSync\\(p,'utf8'\\).slice\\(0,20000\\)\\); }\")",
+      "Bash(pnpm check:*)",
+      "Bash(pnpm lint:*)",
+      "Bash(pnpm build:*)",
+      "Bash(node -e \"const fs=require\\('fs'\\); const p='node_modules/@ant-design/x/es/index.d.ts'; console.log\\(fs.readFileSync\\(p,'utf8'\\).slice\\(0,5000\\)\\)\")",
+      "Bash(node -e \"const fs=require\\('fs'\\); console.log\\(fs.readFileSync\\('node_modules/@ant-design/x-markdown/es/index.d.ts','utf8'\\)\\); console.log\\(fs.readFileSync\\('node_modules/@ant-design/x-markdown/package.json','utf8'\\)\\)\")",
+      "Bash(git -C \"d:/aiProject/pi-agent-demo\" status --short)",
+      "Bash(git -C \"d:/aiProject/pi-agent-demo\" diff -- src/app/globals.css src/components/chat-message.tsx src/components/citation-link.tsx src/components/chat-panel.tsx src/components/ant-provider.tsx)"
+    ]
+  }
+}

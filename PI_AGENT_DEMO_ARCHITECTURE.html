@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>pi-agent-demo 架构图</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; min-height: 100%; background: #f5f7fb; color: #1f2937; }
+  body { font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif; }
+  .page { width: 1920px; min-height: 3970px; padding: 54px 60px 64px; overflow: hidden; background:
+    radial-gradient(circle at 95% 2%, rgba(91, 110, 225, .13), transparent 28%),
+    radial-gradient(circle at 2% 36%, rgba(42, 157, 143, .09), transparent 24%), #f5f7fb; }
+  h1 { margin: 0; font-size: 48px; line-height: 1.2; color: #172033; letter-spacing: 1px; }
+  .subtitle { margin: 14px 0 34px; color: #64748b; font-size: 22px; }
+  .section-title { margin: 30px 0 16px; font-size: 28px; color: #25304a; }
+  .architecture { display: grid; grid-template-columns: 310px 360px 460px 420px; gap: 22px; align-items: stretch; }
+  .column { position: relative; min-height: 925px; padding: 20px; border: 1px solid #dde4f0; border-radius: 22px; background: rgba(255,255,255,.9); box-shadow: 0 15px 38px rgba(47, 61, 94, .08); }
+  .column h2 { margin: 0 0 18px; font-size: 25px; text-align: center; }
+  .host h2 { color: #315bb5; }
+  .micro h2 { color: #7650b5; }
+  .server h2 { color: #16786e; }
+  .data h2 { color: #a45d17; }
+  .box { position: relative; margin: 14px 0; padding: 17px 16px; border: 2px solid; border-radius: 15px; background: #fff; text-align: center; font-size: 18px; line-height: 1.45; font-weight: 600; }
+  .box small { display:block; margin-top: 6px; font-size: 14px; color:#667085; font-weight:400; }
+  .blue { border-color:#82a5eb; background:#f1f6ff; }
+  .purple { border-color:#ad91de; background:#f7f2ff; }
+  .green { border-color:#6fc2b8; background:#eefaf8; }
+  .orange { border-color:#e4ad6a; background:#fff7ec; }
+  .gray { border-color:#aeb9cb; background:#f8fafc; }
+  .arrow-down { height: 38px; position: relative; }
+  .arrow-down::before { content:""; position:absolute; left:50%; top:0; bottom:9px; width:3px; transform:translateX(-50%); background:#8e9bb2; }
+  .arrow-down::after { content:""; position:absolute; left:50%; bottom:1px; width:12px; height:12px; border-right:3px solid #8e9bb2; border-bottom:3px solid #8e9bb2; transform:translateX(-50%) rotate(45deg); }
+  .cross-arrows { display:grid; grid-template-columns:310px 360px 460px 420px; gap:22px; margin: 17px 0 4px; }
+  .cross { height: 58px; position:relative; grid-column:1 / 5; }
+  .cross .line { position:absolute; left:285px; right:560px; top:20px; height:3px; background:#556987; }
+  .cross .line::after { content:""; position:absolute; right:-1px; top:-6px; width:12px; height:12px; border-right:3px solid #556987; border-top:3px solid #556987; transform:rotate(45deg); }
+  .cross .label { position:absolute; top:-3px; left:600px; padding:5px 14px; border-radius:16px; color:#40516e; background:#e8edf6; font-size:16px; }
+  .bottom-grid { display:grid; grid-template-columns: 1.1fr .9fr; gap:24px; margin-top:30px; }
+  .panel { border:1px solid #dde4f0; border-radius:22px; background:#fff; padding:24px 28px; box-shadow:0 15px 38px rgba(47,61,94,.07); }
+  .panel h2 { margin:0 0 20px; font-size:27px; color:#25304a; }
+  .steps { display:grid; grid-template-columns:1fr; gap:8px; }
+  .step { display:grid; grid-template-columns:48px 1fr; gap:14px; align-items:center; padding:12px 15px; border-radius:14px; background:#f8fafc; border:1px solid #e6ebf3; }
+  .num { display:grid; width:38px; height:38px; place-items:center; border-radius:50%; background:#4169cf; color:#fff; font-size:18px; font-weight:700; }
+  .step strong { display:block; margin-bottom:3px; font-size:17px; color:#26324c; }
+  .step span { font-size:15px; color:#667085; line-height:1.45; }
+  .contract { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .contract .item { padding:15px; border-radius:14px; background:#f7f3ff; border:1px solid #ded0f5; }
+  .contract b { display:block; margin-bottom:5px; color:#7049ad; font-size:17px; }
+  .contract span { color:#667085; font-size:15px; line-height:1.45; }
+  .legend { margin-top:18px; padding:16px 20px; border-radius:15px; background:#eef3fb; color:#536176; font-size:15px; line-height:1.6; }
+  .directory-panel { margin-top: 30px; padding: 25px 28px 28px; }
+  .directory-grid { display:grid; grid-template-columns: .92fr 1.08fr; gap:24px; align-items:stretch; }
+  .tree-card { padding:20px 22px; border:1px solid #cfd9ec; border-radius:17px; background:#f8fbff; }
+  .tree-card h3, .roles-card h3 { margin:0 0 14px; font-size:20px; color:#29436f; }
+  pre { margin:0; color:#334155; font-family:Consolas, "Microsoft YaHei", monospace; font-size:14px; line-height:1.48; white-space:pre-wrap; }
+  .roles-card { padding:20px 22px; border:1px solid #d8d0eb; border-radius:17px; background:#fbf9ff; }
+  .role-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .role { min-height:74px; padding:11px 13px; border:1px solid #e4ddf2; border-radius:12px; background:#fff; }
+  .role b { display:block; margin-bottom:4px; color:#6943a2; font-size:15px; }
+  .role span { color:#667085; font-size:13px; line-height:1.42; }
+  .generated-note { margin-top:15px; padding:12px 16px; border-radius:12px; background:#fff7ec; color:#8b5a22; font-size:14px; line-height:1.5; }
+  .startup-panel { margin-top:30px; padding:25px 28px 28px; }
+  .startup-grid { display:grid; grid-template-columns:1.18fr .82fr; gap:24px; align-items:stretch; }
+  .startup-card { padding:20px 22px; border:1px solid #cfd9ec; border-radius:17px; background:#f8fbff; }
+  .startup-card.secondary { border-color:#d8d0eb; background:#fbf9ff; }
+  .startup-card h3 { margin:0 0 14px; font-size:20px; color:#29436f; }
+  .startup-card.secondary h3 { color:#6943a2; }
+  .startup-steps { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .startup-step { display:grid; grid-template-columns:34px 1fr; gap:10px; align-items:start; min-height:84px; padding:12px 13px; border:1px solid #dfe7f4; border-radius:12px; background:#fff; }
+  .startup-step .badge { display:grid; width:30px; height:30px; place-items:center; border-radius:50%; background:#2e78c7; color:#fff; font-size:14px; font-weight:700; }
+  .startup-step b { display:block; margin-bottom:4px; color:#26324c; font-size:15px; }
+  .startup-step span { color:#667085; font-size:13px; line-height:1.42; }
+  .command-block { margin:0 0 12px; padding:14px 16px; border-radius:12px; background:#202b3d; color:#e9eff8; font-size:14px; line-height:1.55; white-space:pre-wrap; }
+  .startup-note { padding:12px 14px; border-radius:12px; background:#eef3fb; color:#536176; font-size:14px; line-height:1.55; }
+  .startup-note + .startup-note { margin-top:10px; }
+  .startup-summary { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:16px; }
+  .startup-summary .item { min-height:112px; padding:15px 17px; border:1px solid #e1e7f0; border-radius:14px; background:#fff; }
+  .startup-summary b { display:block; margin-bottom:7px; color:#315bb5; font-size:16px; }
+  .startup-summary span { color:#667085; font-size:14px; line-height:1.5; }
+  .footer { margin-top:27px; color:#7a869a; font-size:14px; text-align:right; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>pi-agent-demo 系统架构与 OO 微前端接入</h1>
+  <div class="subtitle">双入口、单业务内核：Next.js 服务端 + Vite qiankun 客户端 + React Chat UI + Pi Agent RAG；深度思考开关严格决定模型档位</div>
+
+  <div class="section-title">一、系统总体架构</div>
+  <div class="architecture">
+    <section class="column host">
+      <h2>OO 主应用</h2>
+      <div class="box blue">OmicsOne 用户</div>
+      <div class="arrow-down"></div>
+      <div class="box blue">Vue 3 主布局<small>仅主壳启用全局 AI 助手</small></div>
+      <div class="arrow-down"></div>
+      <div class="box blue">AI 助手窗口<small>右侧吸附 / 浮动拖动 / 全屏</small></div>
+      <div class="arrow-down"></div>
+      <div class="box blue">loadMicroApp<small>singular=false，按需加载 parcel</small></div>
+      <div class="arrow-down"></div>
+      <div class="box gray">宿主状态<small>窗口、主题、加载状态、sessionKey</small></div>
+      <div class="arrow-down"></div>
+      <div class="box blue">既有路由型微应用<small>registerMicroApps + /omics-*，可与助手并存</small></div>
+    </section>
+
+    <section class="column micro">
+      <h2>Vite 微前端客户端</h2>
+      <div class="box purple">qiankun 生命周期<small>bootstrap / mount / update / unmount</small></div>
+      <div class="arrow-down"></div>
+      <div class="box purple">Shadow DOM<small>strictStyleIsolation 严格样式隔离</small></div>
+      <div class="arrow-down"></div>
+      <div class="box purple">AntProvider<small>主题算法、CSS-in-JS、Portal 定向</small></div>
+      <div class="arrow-down"></div>
+      <div class="box purple">React ChatPanel<small>多轮消息、深度思考开关、停止、重新生成</small></div>
+      <div class="arrow-down"></div>
+      <div class="box purple">Ant Design X<small>Bubble / Think / Sources / Sender</small></div>
+      <div class="arrow-down"></div>
+      <div class="box gray">SSE 客户端<small>requestId + messageId + sequence</small></div>
+    </section>
+
+    <section class="column server">
+      <h2>Next.js 服务端</h2>
+      <div class="box green">独立页面 /pi-agent<small>与微前端共用同一 ChatPanel</small></div>
+      <div class="arrow-down"></div>
+      <div class="box green">POST /pi-agent/api/chat<small>Zod 校验 + Node.js Route Handler</small></div>
+      <div class="arrow-down"></div>
+      <div class="box green">SSE ReadableStream<small>start / metadata / thinking / text / done / error</small></div>
+      <div class="arrow-down"></div>
+      <div class="box green">OmicsOne Agent 编排<small>历史、检索、Prompt、引用、Trace</small></div>
+      <div class="arrow-down"></div>
+      <div class="box green">深度思考模型路由<small>开：复杂模型 + thinking<br/>关：简单模型 + thinking off</small></div>
+      <div class="arrow-down"></div>
+      <div class="box green">Pi Agent Core + Pi AI<small>Anthropic provider 流式调用</small></div>
+      <div class="arrow-down"></div>
+      <div class="box green">Anthropic Claude</div>
+    </section>
+
+    <section class="column data">
+      <h2>RAG、数据与观测</h2>
+      <div class="box orange">混合检索<small>向量召回 + 关键词匹配 + RRF + 章节去重</small></div>
+      <div class="arrow-down"></div>
+      <div class="box orange">本地多语言 Embedding<small>Xenova MiniLM，384 维</small></div>
+      <div class="arrow-down"></div>
+      <div class="box orange">PostgreSQL + pgvector<small>documents / sections / chunks / embeddings</small></div>
+      <div class="arrow-down"></div>
+      <div class="box orange">引用与问答审计<small>qa_traces / qa_citations / [S1]</small></div>
+      <div class="arrow-down"></div>
+      <div class="box orange">DOCX 离线入库<small>Mammoth + Cheerio + 分块 + 批量向量</small></div>
+      <div class="arrow-down"></div>
+      <div class="box gray">LangSmith<small>仅模型、Token、成本、耗时；不上传内容</small></div>
+    </section>
+  </div>
+
+  <div class="cross-arrows">
+    <div class="cross"><div class="line"></div><div class="label">微前端通过 HTTP / SSE 调用 Next API，props 只传宿主配置</div></div>
+  </div>
+
+  <div class="bottom-grid">
+    <section class="panel">
+      <h2>二、微前端接入流程</h2>
+      <div class="steps">
+        <div class="step"><div class="num">1</div><div><strong>用户打开 AI 助手</strong><span>OO 在当前业务页面上创建吸附窗口，不改变路由。</span></div></div>
+        <div class="step"><div class="num">2</div><div><strong>宿主调用 loadMicroApp</strong><span>加载 /pi-agent/micro-app/index.html，设置 singular=false 和 strictStyleIsolation。</span></div></div>
+        <div class="step"><div class="num">3</div><div><strong>qiankun 创建沙箱与 ShadowRoot</strong><span>路由型子应用继续运行；主应用全局样式无法进入助手。</span></div></div>
+        <div class="step"><div class="num">4</div><div><strong>执行 mount(props)</strong><span>传入 embedded、apiEndpoint、sessionKey、theme，并在 #pi-agent-root 创建 React Root。</span></div></div>
+        <div class="step"><div class="num">5</div><div><strong>渲染 AntProvider + ChatPanel</strong><span>Ant CSS-in-JS 和 Drawer、Tooltip 等 Portal 均留在 ShadowRoot 内。</span></div></div>
+        <div class="step"><div class="num">6</div><div><strong>通过 SSE 完成问答</strong><span>ChatPanel 请求 Next API，实时展示 thinking、正文和来源。</span></div></div>
+        <div class="step"><div class="num">7</div><div><strong>update 保持或重置状态</strong><span>主题更新不改变 sessionKey；新建或关闭会话递增 sessionKey 重建 ChatPanel。</span></div></div>
+        <div class="step"><div class="num">8</div><div><strong>关闭重置，销毁时 unmount</strong><span>普通关闭隐藏窗口并 update 重置会话、保留 parcel；更新失败或宿主销毁时才卸载资源。</span></div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>三、宿主、微应用与模型契约</h2>
+      <div class="contract">
+        <div class="item"><b>embedded</b><span>隐藏 React 自有顶部栏，使用助手窗口作为布局容器。</span></div>
+        <div class="item"><b>apiEndpoint</b><span>默认 /pi-agent/api/chat；模型密钥始终只在服务端。</span></div>
+        <div class="item"><b>sessionKey</b><span>会话版本号；变化时以 React key 重建 ChatPanel。</span></div>
+        <div class="item"><b>theme</b><span>light / dark；实时更新 Provider，但不清空当前会话。</span></div>
+      </div>
+      <div class="legend">
+        <strong>模型路由契约</strong><br/>
+        deepThinking=true：ANTHROPIC_MODEL，thinking on，maxTokens=4096。<br/>
+        deepThinking=false：ANTHROPIC_SIMPLE_MODEL，thinking off，普通问题 2048；简单问候 1024。<br/>
+        问题长度、复杂关键词、检索置信度和证据跨度不再自动升级模型。
+      </div>
+      <div class="legend">
+        <strong>状态边界</strong><br/>
+        OO：窗口、拖动、全屏、主题、加载实例、会话重置信号。<br/>
+        React：消息列表、输入、来源、深度思考开关、当前 AbortController。<br/>
+        Next：RAG、模型调用、引用校验、服务端密钥。<br/>
+        PostgreSQL：知识库、问答 trace、引用审计。<br/>
+        LangSmith：隐私受限的模型用量观测。
+      </div>
+      <div class="legend">
+        <strong>生产同源路径</strong><br/>
+        /pi-agent —— Next 独立页面<br/>
+        /pi-agent/api/chat —— SSE 聊天接口<br/>
+        /pi-agent/micro-app/* —— Vite 微应用静态资源
+      </div>
+    </section>
+  </div>
+
+  <section class="panel directory-panel">
+    <h2>四、pi-agent-demo 项目目录结构与职责</h2>
+    <div class="directory-grid">
+      <div class="tree-card">
+        <h3>核心目录树</h3>
+<pre>pi-agent-demo/
+├── .claude/                 Claude Code 项目配置
+├── micro-app/               Vite 微前端入口
+├── public/micro-app/        微前端构建产物
+├── src/
+│   ├── app/                 Next 页面、样式、API
+│   │   └── api/chat/        SSE 聊天 Route Handler
+│   ├── components/          React Chat UI
+│   ├── lib/
+│   │   ├── agent/           问答业务编排
+│   │   ├── db/              PostgreSQL 与 Schema
+│   │   ├── ingest/          DOCX 解析
+│   │   ├── llm/             模型路由与生成入口
+│   │   ├── observability/   LangSmith 用量观测
+│   │   ├── rag/             分块、检索、引用
+│   │   └── shared/          前后端共享协议
+│   ├── micro/               qiankun 生命周期
+│   └── scripts/             初始化、入库、冒烟测试
+├── next.config.ts           Next basePath 配置
+├── vite.micro.config.ts     Vite 微前端配置
+├── docker-compose.yml       PostgreSQL + pgvector
+├── package.json             命令与依赖
+└── .env / .env.example      运行环境变量</pre>
+        <div class="generated-note">生成目录：.next/ 为 Next 构建缓存，node_modules/ 为依赖，.npm-cache/ 为包缓存；public/micro-app/ 需要部署，但应由 build:micro 重新生成。</div>
+      </div>
+
+      <div class="roles-card">
+        <h3>目录职责速览</h3>
+        <div class="role-grid">
+          <div class="role"><b>src/app/</b><span>独立 Next 页面、根布局、全局 CSS 和 /pi-agent/api/chat 服务端边界。</span></div>
+          <div class="role"><b>src/components/</b><span>消息、输入、SSE、Thinking、引用、来源 Drawer 与 Ant 主题组件。</span></div>
+          <div class="role"><b>src/lib/agent/</b><span>历史标准化、检索、Prompt、模型调用、引用校验和问答 trace。</span></div>
+          <div class="role"><b>src/lib/llm/</b><span>深度思考开关路由简单/复杂模型，并通过 Pi Agent + Pi AI 流式生成。</span></div>
+          <div class="role"><b>src/lib/rag/</b><span>章节分块、本地 Embedding、向量/关键词检索、RRF 和引用来源。</span></div>
+          <div class="role"><b>src/lib/db/</b><span>PostgreSQL 连接池、pgvector 数据表和问答审计 Schema。</span></div>
+          <div class="role"><b>src/lib/ingest/</b><span>使用 Mammoth 与 Cheerio 将 DOCX 手册转换为章节和内容块。</span></div>
+          <div class="role"><b>src/lib/observability/</b><span>只记录模型、Token、成本、耗时和非内容 metadata 的 LangSmith trace。</span></div>
+          <div class="role"><b>src/lib/shared/</b><span>统一 ChatRequest、ChatResponse、SSE 事件和来源类型。</span></div>
+          <div class="role"><b>src/micro/</b><span>实现 bootstrap、mount、update、unmount 与主题、sessionKey 同步。</span></div>
+          <div class="role"><b>micro-app/</b><span>Vite 构建根和 qiankun HTML 入口；实际 React 生命周期位于 src/micro/。</span></div>
+          <div class="role"><b>src/scripts/</b><span>数据库初始化、知识入库和 Claude 模型连通性检查命令。</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel startup-panel">
+    <h2>五、本地启动与联调顺序</h2>
+    <div class="startup-grid">
+      <div class="startup-card">
+        <h3>第一次初始化</h3>
+        <div class="startup-steps">
+          <div class="startup-step"><div class="badge">1</div><div><b>启动 Docker Desktop</b><span>Docker 只承载 PostgreSQL 16 + pgvector；Next.js 和 Vite 仍在本机运行。</span></div></div>
+          <div class="startup-step"><div class="badge">2</div><div><b>启动 PostgreSQL</b><span>执行 docker compose up -d postgres，创建或复用 omicsone-kb-postgres。</span></div></div>
+          <div class="startup-step"><div class="badge">3</div><div><b>安装项目依赖</b><span>在 pi-agent-demo 根目录执行 pnpm install。</span></div></div>
+          <div class="startup-step"><div class="badge">4</div><div><b>确认数据库健康</b><span>执行 docker compose ps，等待状态显示 healthy。</span></div></div>
+          <div class="startup-step"><div class="badge">5</div><div><b>初始化和按需入库</b><span>执行 pnpm db:init；全新数据库需要手册数据时再执行 pnpm ingest。</span></div></div>
+          <div class="startup-step"><div class="badge">6</div><div><b>启动 Next.js</b><span>执行 pnpm dev，访问 http://localhost:3000/pi-agent。</span></div></div>
+        </div>
+      </div>
+
+      <div class="startup-card secondary">
+        <h3>日常启动</h3>
+<pre class="command-block">docker compose up -d postgres
+docker compose ps
+pnpm dev</pre>
+        <div class="startup-note"><b>运行边界：</b>本机 Node.js 运行 Next.js、Vite 和 React；Docker Desktop 只提供 PostgreSQL + pgvector。</div>
+        <div class="startup-note"><b>数据保留：</b>数据库使用 omicsone_pgdata Volume。重复执行 up 不会清空数据，db:init 也无需每次运行。</div>
+        <div class="startup-note"><b>知识库依赖：</b>知识检索、引用和审计依赖数据库；普通闲聊在数据库临时不可用时仍能返回答案并显示警告。</div>
+      </div>
+    </div>
+
+    <div class="startup-summary">
+      <div class="item"><b>OO / qiankun 联调</b><span>终端 1 运行 pnpm dev（3000）；终端 2 运行 pnpm dev:micro（3001）。Vite 将 /pi-agent/* 代理到 Next 3000，OO 7001 加载 3001 微应用入口。</span></div>
+      <div class="item"><b>停止服务</b><span>Next.js 和 Vite 使用 Ctrl+C；数据库执行 docker compose stop postgres。不要使用 down -v，除非明确要删除全部本地数据。</span></div>
+      <div class="item"><b>不使用 Docker</b><span>可改用本机或远程 PostgreSQL 16 + pgvector，在 .env 中设置 DATABASE_URL 后执行 pnpm db:init。</span></div>
+    </div>
+  </section>
+
+  <div class="footer">Generated from current pi-agent-demo and oo source architecture · 2026-08-14</div>
+</div>
+</body>
+</html>

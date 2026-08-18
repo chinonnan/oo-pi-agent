@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
+import 'antd/dist/reset.css'
 import './globals.css'
+import { AntProvider } from '@/components/ant-provider'
 
 export const metadata: Metadata = {
   title: 'OmicsOne 知识库问答',
@@ -9,7 +11,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="zh-CN">
-      <body>{children}</body>
+      <body><AntProvider>{children}</AntProvider></body>
     </html>
   )
 }

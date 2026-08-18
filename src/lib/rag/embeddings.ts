@@ -39,7 +39,13 @@ async function getExtractor() {
 }
 
 async function loadExtractor() {
-  const { pipeline } = await import('@xenova/transformers')
+  const { pipeline, env } = await import('@xenova/transformers')
+  // Allow overriding the Hugging Face host (e.g. use a mirror in networks where
+  // huggingface.co is unreachable). Defaults to the official hub.
+  const remoteHost = process.env.HF_ENDPOINT || process.env.TRANSFORMERS_REMOTE_HOST
+  if (remoteHost) {
+    env.remoteHost = remoteHost.endsWith('/') ? remoteHost : `${remoteHost}/`
+  }
   const model = process.env.EMBEDDING_MODEL || 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'
   return pipeline('feature-extraction', model) as Promise<FeatureExtractionPipeline>
 }

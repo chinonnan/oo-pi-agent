@@ -1,5 +1,7 @@
 'use client'
 
+import XMarkdown, { type ComponentProps as MarkdownComponentProps } from '@ant-design/x-markdown'
+import { Tag } from 'antd'
 import type { ChatSource } from '@/lib/shared/chat'
 
 type AnswerWithCitationsProps = {
@@ -10,22 +12,34 @@ type AnswerWithCitationsProps = {
 
 export function AnswerWithCitations({ answer, sources, onSelect }: AnswerWithCitationsProps) {
   const markers = new Set(sources.map((source) => source.marker))
-  const parts = answer.split(/(\[S\d+\])/g).filter(Boolean)
+  const content = answer.replace(/\[(S\d+)\]/g, (match, marker: string) => (
+    markers.has(marker) ? `[${marker}](#citation-${marker})` : match
+  ))
 
   return (
-    <div className="answer-text">
-      {parts.map((part, index) => {
-        const marker = part.match(/^\[(S\d+)\]$/)?.[1]
-        if (!marker || !markers.has(marker)) {
-          return <span key={`${part}-${index}`}>{part}</span>
-        }
+    <XMarkdown
+      content={content}
+      className="answer-text"
+      escapeRawHtml
+      openLinksInNewTab
+      disableDefaultStyles={['ol', 'ul', 'li', 'p']}
+      components={{
+        a: (props: MarkdownComponentProps & { href?: string }) => {
+          const marker = props.href?.match(/^#citation-(S\d+)$/)?.[1]
+          if (marker && markers.has(marker)) {
+            return (
+              <Tag className="citation-tag" color="blue" onClick={() => onSelect(marker)}>
+                {marker}
+              </Tag>
+            )
+          }
 
-        return (
-          <button key={`${marker}-${index}`} type="button" className="citation-button" onClick={() => onSelect(marker)}>
-            [{marker}]
-          </button>
-        )
-      })}
-    </div>
+          const { domNode, streamStatus, ...anchorProps } = props
+          void domNode
+          void streamStatus
+          return <a {...anchorProps} />
+        },
+      }}
+    />
   )
 }

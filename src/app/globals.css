@@ -156,13 +156,8 @@ body {
   min-height: 0;
 }
 
-.chat-shell-embedded .chat-content {
-  width: 100%;
-  margin-inline: 0;
-}
-
-.chat-shell-embedded .welcome-panel,
-.chat-shell-embedded .message-list .ant-bubble-list-scroll-content {
+.welcome-panel,
+.message-list .ant-bubble-list-scroll-content {
   width: min(900px, calc(100% - 40px));
   margin-inline: auto;
 }
@@ -205,13 +200,13 @@ body {
 
 .chat-content {
   display: flex;
-  width: min(900px, calc(100% - 40px));
+  width: 100%;
   min-height: 0;
   flex: 1;
   overflow-x: hidden;
   overflow-y: auto;
   flex-direction: column;
-  margin: 0 auto;
+  margin: 0;
   padding: 34px 0 180px;
 }
 
@@ -221,7 +216,7 @@ body {
   flex-direction: column;
   justify-content: center;
   min-height: 620px;
-  padding: 40px 0 100px;
+  padding: 40px 0 0;
 }
 
 .welcome-panel .ant-welcome {
@@ -543,13 +538,13 @@ body {
   }
 
   .chat-content {
-    width: calc(100% - 24px);
+    width: 100%;
     padding-top: 20px;
     padding-bottom: 200px;
   }
 
-  .chat-shell-embedded .welcome-panel,
-  .chat-shell-embedded .message-list .ant-bubble-list-scroll-content {
+  .welcome-panel,
+  .message-list .ant-bubble-list-scroll-content {
     width: calc(100% - 24px);
   }
 
@@ -604,12 +599,12 @@ body {
   }
 
   .chat-content {
-    width: calc(100% - 24px);
+    width: 100%;
     padding-top: 20px;
   }
 
-  .chat-shell-embedded .welcome-panel,
-  .chat-shell-embedded .message-list .ant-bubble-list-scroll-content {
+  .welcome-panel,
+  .message-list .ant-bubble-list-scroll-content {
     width: calc(100% - 24px);
   }
 

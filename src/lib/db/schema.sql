@@ -80,3 +80,27 @@ CREATE TABLE IF NOT EXISTS qa_citations (
 );
 
 CREATE INDEX IF NOT EXISTS qa_citations_trace_id_idx ON qa_citations(trace_id);
+
+CREATE TABLE IF NOT EXISTS chat_conversations (
+  id UUID PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS chat_conversations_owner_updated_idx
+  ON chat_conversations(owner_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS chat_conversation_messages (
+  conversation_id UUID NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+  message_id UUID NOT NULL,
+  ordinal INTEGER NOT NULL,
+  payload JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (conversation_id, message_id),
+  UNIQUE (conversation_id, ordinal)
+);
+
+CREATE INDEX IF NOT EXISTS chat_conversation_messages_order_idx
+  ON chat_conversation_messages(conversation_id, ordinal);

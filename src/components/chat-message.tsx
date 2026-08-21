@@ -1,20 +1,24 @@
 'use client'
 
-import { CopyOutlined, DislikeOutlined, LikeOutlined, ReloadOutlined } from '@ant-design/icons'
+import { CopyOutlined, DislikeOutlined, LeftOutlined, LikeOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons'
 import { Bubble, Sources, Think } from '@ant-design/x'
 import XMarkdown from '@ant-design/x-markdown'
-import { Button, Space, Typography } from 'antd'
+import { Button, Space, Tooltip, Typography } from 'antd'
 import { AnswerWithCitations } from './citation-link'
-import type { ChatMessage } from '@/lib/shared/chat'
+import { getActiveAnswerVersion, type ChatMessage } from '@/lib/shared/chat'
 
 type ChatMessageBubbleProps = {
   message: ChatMessage
   onRegenerate: (messageId: string) => void
+  onAnswerVersionChange: (messageId: string, answerIndex: number) => void
   onSourceSelect: (messageId: string, marker: string) => void
 }
 
-export function ChatMessageBubble({ message, onRegenerate, onSourceSelect }: ChatMessageBubbleProps) {
+export function ChatMessageBubble({ message, onRegenerate, onAnswerVersionChange, onSourceSelect }: ChatMessageBubbleProps) {
   const thinking = message.thinking?.text
+  const activeAnswer = getActiveAnswerVersion(message)
+  const answerCount = message.answerVersions?.length ?? 0
+  const activeAnswerIndex = activeAnswer?.index ?? 0
   const sourceItems = message.sources.map((source) => ({
     key: source.marker,
     title: `[${source.marker}] ${source.heading || source.sectionPath}`,
@@ -62,11 +66,52 @@ export function ChatMessageBubble({ message, onRegenerate, onSourceSelect }: Cha
           </Button>
         ) : null}
         {message.status === 'success' ? (
-          <>
+          <Tooltip title="重新生成">
             <Button type="text" size="small" icon={<ReloadOutlined />} onClick={() => onRegenerate(message.id)} aria-label="重新生成" />
-            <Button type="text" size="small" icon={<CopyOutlined />} onClick={() => void copyText(message.content)} aria-label="复制回答" />
-            <Button type="text" size="small" icon={<LikeOutlined />} aria-label="回答有帮助" />
-            <Button type="text" size="small" icon={<DislikeOutlined />} aria-label="回答没有帮助" />
+          </Tooltip>
+        ) : null}
+        {answerCount > 1 ? (
+          <Space size={0} className="answer-version-navigation">
+            <Tooltip title="上一版回答">
+              <span>
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<LeftOutlined />}
+                  disabled={activeAnswerIndex === 0}
+                  onClick={() => onAnswerVersionChange(message.id, activeAnswerIndex - 1)}
+                  aria-label="上一版回答"
+                />
+              </span>
+            </Tooltip>
+            <Typography.Text type="secondary" className="answer-version-count">
+              {activeAnswerIndex + 1} / {answerCount}
+            </Typography.Text>
+            <Tooltip title="下一版回答">
+              <span>
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<RightOutlined />}
+                  disabled={activeAnswerIndex === answerCount - 1}
+                  onClick={() => onAnswerVersionChange(message.id, activeAnswerIndex + 1)}
+                  aria-label="下一版回答"
+                />
+              </span>
+            </Tooltip>
+          </Space>
+        ) : null}
+        {message.status === 'success' ? (
+          <>
+            <Tooltip title="复制回答">
+              <Button type="text" size="small" icon={<CopyOutlined />} onClick={() => void copyText(message.content)} aria-label="复制回答" />
+            </Tooltip>
+            <Tooltip title="回答有帮助">
+              <Button type="text" size="small" icon={<LikeOutlined />} aria-label="回答有帮助" />
+            </Tooltip>
+            <Tooltip title="回答没有帮助">
+              <Button type="text" size="small" icon={<DislikeOutlined />} aria-label="回答没有帮助" />
+            </Tooltip>
           </>
         ) : null}
       </Space>

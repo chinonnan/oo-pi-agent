@@ -102,7 +102,7 @@ flowchart TB
 - 只在 OmicsOne 主壳中显示 AI 助手入口。
 - 管理右侧吸附、自由浮动、拖动和全屏窗口。
 - 通过 `loadMicroApp()` 按需挂载微应用。
-- 传递 `embedded`、`apiEndpoint`、`sessionKey`、`theme`。
+- 传递 `embedded`、`apiEndpoint`、`conversationsEndpoint`、`ownerId`、`sessionKey`、`theme`。
 - 主题变化时调用 `microApp.update()`，不重置聊天会话。
 - 新建会话时递增 `sessionKey`，让 React 重建 `ChatPanel`。
 - 普通关闭时隐藏窗口并递增 `sessionKey`，让 React 重建 `ChatPanel`、中止流式请求，同时保留微应用实例和样式节点。
@@ -362,6 +362,8 @@ AI 助手则使用 `loadMicroApp()` 手动加载：
 {
   embedded: true,
   apiEndpoint: '/pi-agent/api/chat',
+  conversationsEndpoint: '/pi-agent/api/conversations',
+  ownerId: string,
   sessionKey: number,
   theme: 'light' | 'dark'
 }
@@ -371,7 +373,9 @@ AI 助手则使用 `loadMicroApp()` 手动加载：
 |---|---|
 | `embedded` | 隐藏 React 自带顶部栏，使用父容器尺寸布局 |
 | `apiEndpoint` | 指定同源聊天 API |
-| `sessionKey` | 新建会话信号；变化时 React 重建 `ChatPanel` |
+| `conversationsEndpoint` | 指定同源历史会话 API；默认 `/pi-agent/api/conversations` |
+| `ownerId` | 当前登录用户的稳定标识，用于隔离 PostgreSQL 中的会话；它不是认证凭证，生产环境需由服务端校验宿主身份 |
+| `sessionKey` | 新建会话信号；变化时 React 重建 `ChatPanel`，历史列表仍从服务端恢复 |
 | `theme` | 主应用向微应用同步浅色或深色主题 |
 
 ### 5.3 qiankun 生命周期
@@ -625,10 +629,11 @@ VITE_PI_AGENT_API=/pi-agent/api/chat
 | 浮窗坐标 | `oo` Vue 宿主 |
 | 全局主题 | `oo` `useTheme()` |
 | qiankun 微应用实例 | `AiAssistantWindow.vue` |
-| 当前聊天消息 | React `ChatPanel` |
+| 当前聊天消息 | React `ChatPanel` + PostgreSQL 会话快照 |
+| 历史会话列表与归属 | PostgreSQL；通过宿主 `ownerId` 隔离 |
 | 当前流式请求 | React `AbortController` |
 | 会话重置信号 | `oo` `sessionKey` |
-| 浏览器会话持久化 | 当前未实现 |
+| 会话持久化 | PostgreSQL `chat_conversations` / `chat_conversation_messages` |
 | 问答审计 trace | PostgreSQL |
 | 模型用量 trace | LangSmith |
 | Anthropic 密钥 | Next 服务端环境变量 |
@@ -637,9 +642,9 @@ VITE_PI_AGENT_API=/pi-agent/api/chat
 
 - **窗口模式切换**：不卸载微应用，会话保留。
 - **主题切换**：只调用 `update(theme)`，会话保留。
-- **新建会话**：调用 `update(sessionKey++)`，重建 ChatPanel。
-- **关闭助手**：隐藏窗口并调用 `update(sessionKey++)`，重建 ChatPanel、清理当前请求，但保留微应用实例和 ShadowRoot 样式。
-- **重新打开**：显示已有窗口和微应用实例；会话已在关闭时重置为空白。
+- **新建会话**：调用 `update(sessionKey++)`，重建 ChatPanel 并显示空白会话；历史列表继续从 PostgreSQL 恢复。
+- **关闭助手**：隐藏窗口并调用 `update(sessionKey++)`，重建 ChatPanel、清理当前请求，但保留微应用实例、ShadowRoot 样式和已保存历史。
+- **重新打开**：显示已有窗口和微应用实例；当前区为空白，左侧历史会话可重新选择恢复。
 - **宿主销毁或故障恢复**：显式 `unmount()`，清理 React Root、DOM、Portal 和微应用资源。
 
 ## 10. 核心架构判断
@@ -651,7 +656,7 @@ VITE_PI_AGENT_API=/pi-agent/api/chat
 5. qiankun props 仅承载宿主配置和生命周期信号。
 6. AI 助手使用手动 parcel，可与原有路由型 qiankun 子应用同时运行。
 7. Shadow DOM、Ant Design StyleProvider 和 Portal 定向共同形成完整样式隔离。
-8. `oo` 是窗口和主题的状态源；React 是聊天会话的状态源；Next 是服务端业务边界。
+8. `oo` 是窗口和主题的状态源；React 是当前交互状态源；PostgreSQL 保存按 `ownerId` 隔离的历史会话；Next 是服务端业务边界。
 9. 深度思考开关是模型档位的唯一选择信号：开启使用复杂模型并启用 thinking，关闭使用简单模型并关闭 thinking。
 
 ## 11. `pi-agent-demo` 目录结构与职责
@@ -671,6 +676,7 @@ pi-agent-demo/
 ├── src/
 │   ├── app/                         # Next.js 独立页面、全局样式和 Route Handler
 │   │   ├── api/chat/route.ts        # POST /pi-agent/api/chat，SSE 聊天接口
+│   │   ├── api/conversations/       # 历史会话列表、详情与快照保存接口
 │   │   ├── globals.css
 │   │   ├── layout.tsx
 │   │   └── page.tsx
@@ -702,16 +708,16 @@ pi-agent-demo/
 |---|---|---|
 | `micro-app/` | Vite 的构建根目录，提供 qiankun 可加载的 HTML 入口；`main.tsx` 仅转出实际生命周期实现。 | `micro-app/index.html`、`micro-app/main.tsx` |
 | `public/micro-app/` | `pnpm build:micro` 的生成产物，由 Next 或同源 Web 服务以 `/pi-agent/micro-app/*` 发布；不应手工维护业务逻辑。 | `index.html`、`assets/*` |
-| `src/app/` | Next.js App Router 边界，提供独立页面、根布局、全局 CSS 和服务端 API。由于 `basePath` 为 `/pi-agent`，`src/app/api/chat/route.ts` 的外部地址是 `/pi-agent/api/chat`。 | `page.tsx`、`layout.tsx`、`api/chat/route.ts` |
-| `src/components/` | 双入口共享的 React UI。负责消息状态、输入、深度思考开关、SSE 消费、停止/重试、Markdown、引用和来源详情。 | `chat-panel.tsx`、`chat-message.tsx`、`ant-provider.tsx` |
+| `src/app/` | Next.js App Router 边界，提供独立页面、全局 CSS 和服务端 API。由于 `basePath` 为 `/pi-agent`，聊天与历史会话接口分别位于 `/pi-agent/api/chat`、`/pi-agent/api/conversations`。 | `page.tsx`、`layout.tsx`、`api/chat/route.ts`、`api/conversations/route.ts` |
+| `src/components/` | 双入口共享的 React UI。负责可折叠历史栏、会话切换、消息状态、输入、深度思考开关、SSE 消费、停止/重试、Markdown、引用和来源详情。 | `chat-panel.tsx`、`conversation-sidebar.tsx`、`chat-message.tsx`、`ant-provider.tsx` |
 | `src/lib/agent/` | 服务端问答编排。标准化历史、执行检索、调用模型路由、构造 Prompt/来源、流式生成、校验引用并保存问答 trace。 | `omicsone-agent.ts` |
-| `src/lib/db/` | PostgreSQL/pgvector 数据访问和表结构定义。 | `pool.ts`、`schema.sql` |
+| `src/lib/db/` | PostgreSQL/pgvector 数据访问和表结构定义，同时保存按 `ownerId` 隔离的历史会话快照。 | `pool.ts`、`conversations.ts`、`schema.sql` |
 | `src/lib/ingest/` | 将 OmicsOne DOCX 手册转换为可分块的章节和内容块。 | `docx.ts` |
 | `src/lib/llm/` | 模型策略与唯一生成入口。`model-router.ts` 由深度思考开关选择简单/复杂模型；`anthropic.ts` 通过 Pi Agent Core 和 Pi AI 发起流式调用。 | `model-router.ts`、`anthropic.ts` |
 | `src/lib/observability/` | 封装 LangSmith 用量 trace，只记录模型、Token、成本、耗时和非内容 metadata，失败时不阻断主流程。 | `langsmith.ts` |
 | `src/lib/rag/` | 知识库核心：章节分块、本地多语言 Embedding、向量与关键词混合检索、RRF 排序、来源构造和引用验证。 | `retriever.ts`、`embeddings.ts`、`citations.ts` |
 | `src/lib/shared/` | 浏览器与服务端共享的请求、响应、SSE 事件、消息和来源类型，保证协议一致。 | `chat.ts` |
-| `src/micro/` | qiankun `bootstrap/mount/update/unmount` 生命周期，负责在宿主容器或 ShadowRoot 中创建 React Root、同步主题并按 `sessionKey` 重建会话。 | `main.tsx` |
+| `src/micro/` | qiankun `bootstrap/mount/update/unmount` 生命周期，负责在宿主容器或 ShadowRoot 中创建 React Root、同步主题、透传用户/接口配置并按 `sessionKey` 重建当前空白会话。 | `main.tsx` |
 | `src/scripts/` | 仅在开发、部署准备或运维时运行的命令行入口。 | `db-init.ts`、`ingest-omicsone.ts`、`claude-smoke.ts` |
 
 ### 11.3 工具、缓存与生成目录

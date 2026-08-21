@@ -10,6 +10,8 @@ type MicroAppContainer = HTMLElement | ShadowRoot
 type MicroAppProps = {
   container?: MicroAppContainer
   apiEndpoint?: string
+  conversationsEndpoint?: string
+  ownerId?: string
   embedded?: boolean
   sessionKey?: number
   theme?: ThemeMode
@@ -42,6 +44,8 @@ function render(props: MicroAppProps = {}) {
           key={currentProps.sessionKey ?? 0}
           embedded={currentProps.embedded ?? true}
           apiEndpoint={currentProps.apiEndpoint}
+          conversationsEndpoint={currentProps.conversationsEndpoint}
+          ownerId={currentProps.ownerId}
           portalContainer={mountElement}
         />
       </AntProvider>
